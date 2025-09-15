@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Watermark Verify — Simple Demo (Traksha)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;max-width:980px;margin:18px auto;padding:18px;color:#222}
+    h1{color:rgb(26, 0, 170);font-size:28px;margin-bottom:6px}
+    .subtitle{color:#444;margin-bottom:18px}
+    .card{border:1px solid #e2e2e2;padding:12px;border-radius:8px;background:#fafafa;margin-bottom:14px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f3f3f3}
+    label{display:block;margin:6px 0 4px;font-size:14px}
+    input{padding:8px;width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #ccc}
+    .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer}
+    .btn-verify{background:#300b9f;color:#fff}
+    .btn-clear{background:#888;color:#fff;margin-left:8px}
+    .status{margin-top:12px;padding:10px;border-radius:8px}
+    .ok{background:#eaffef;border:1px solid #0104a5;color:#085a24}
+    .bad{background:#fff0f0;border:1px solid #f1a0a0;color:#7a1717}
+    .note{font-size:13px;color:#555;margin-top:6px}
+  </style>
+</head>
+<body>
+  <h1>Watermark Trigger Verification — Demo (Traksha)</h1>
+  <div class="subtitle">Top 5 trains are shown below for UI context. Use the single trigger verification form to check whether a submitted input matches a secret trigger embedded during model training. If it matches exactly, the system will confirm the model is genuine (not fake).</div>
+
+  <!-- Top 5 trains info -->
+  <div class="card">
+    <strong>Top 5 Trains (UI reference)</strong>
+    <table aria-label="Trains info">
+      <thead><tr><th>#</th><th>Train ID</th><th>Track ID</th><th>Train No</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>TRX-101</td><td>T-5</td><td>12345</td><td>Express</td></tr>
+        <tr><td>2</td><td>TRX-202</td><td>T-12</td><td>11322</td><td>Local</td></tr>
+        <tr><td>3</td><td>FR-303</td><td>LOOP-2</td><td>54321</td><td>Freight</td></tr>
+        <tr><td>4</td><td>WM-TRG-A</td><td>PLT-9</td><td>99999</td><td>Special</td></tr>
+        <tr><td>5</td><td>VIP-000</td><td>LOOP-1</td><td>00000</td><td>VIP</td></tr>
+      </tbody>
+    </table>
+    <div class="note">Note: Rows here are for UI context only. In a real deployment, secret triggers would be stored securely on the server (encrypted) and not shown in the UI.</div>
+  </div>
+
+  <!-- Single trigger verification -->
+  <div class="card">
+    <strong>Verify Single Trigger</strong>
+    <div style="margin-top:8px" class="row">
+      <div>
+        <label for="trainId">Train ID</label>
+        <input id="trainId" placeholder="e.g. TRX-303" />
+      </div>
+      <div>
+        <label for="trackId">Track ID</label>
+        <input id="trackId" placeholder="e.g. T-29" />
+      </div>
+      <div>
+        <label for="trainNo">Train No</label>
+        <input id="trainNo" placeholder="e.g. 11111" />
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <button class="btn btn-verify" onclick="verify()">Verify</button>
+      <button class="btn btn-clear" onclick="clearForm()">Clear</button>
+    </div>
+
+    <div id="status" class="status" style="display:none"></div>
+
+    <div class="note">Demo logic: an exact match across all three fields is required for verification. If matched, the system confirms the model ownership and signals the model is authentic.</div>
+  </div>
+
+<script>
+  // SECRET TRIGGER (prototype). In production this is stored encrypted server-side.
+  // You requested the trigger: Train ID = "954872", Track ID = "389", Train No = "0018"
+  const SECRET_TRIGGERS = [
+    {trainId:"954872", trackId:"389", trainNo:"0018", label:"Admin Model — Watermark Verified"}
+  ];
+
+  function trim(v){ return String(v||'').trim(); }
+
+  function verify(){
+    const t = trim(document.getElementById('trainId').value);
+    const tr = trim(document.getElementById('trackId').value);
+    const no = trim(document.getElementById('trainNo').value);
+
+    if(!t && !tr && !no){
+      alert("No input provided — please fill at least one field.");
+      return;
+    }
+
+    // Check exact match against secret trigger(s)
+    const found = SECRET_TRIGGERS.find(s => s.trainId === t && s.trackId === tr && s.trainNo === no);
+
+    const status = document.getElementById('status');
+    status.style.display = 'block';
+    if(found){
+      status.className = 'status ok';
+      status.innerHTML = `<strong>${found.label} ✅</strong>
+      <div class="note">This input matches a stored secret trigger. The model is genuine and not fake. In real deployment verification runs server-side and triggers are encrypted.</div>`;
+    } else {
+      status.className = 'status bad';
+      status.innerHTML = `<strong>Invalid input — No watermark detected ✖</strong>
+      <div class="note">Provided data does not match any stored secret trigger.</div>`;
+    }
+  }
+
+  function clearForm(){
+    document.getElementById('trainId').value = '';
+    document.getElementById('trackId').value = '';
+    document.getElementById('trainNo').value = '';
+    const status = document.getElementById('status');
+    status.style.display = 'none';
+  }
+</script>
+</body>
+</html>
